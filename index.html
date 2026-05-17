@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>520 我爱你</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    width: 100vw; height: 100vh;
+    overflow: hidden;
+    font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: #0a0010;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  canvas#bg {
+    position: fixed; top: 0; left: 0;
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ---- 主容器 ---- */
+  .main {
+    position: relative; z-index: 10;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    width: 100vw; height: 100vh;
+  }
+
+  /* ---- 标题 ---- */
+  .title {
+    font-size: clamp(3rem, 8vw, 6rem);
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    background: linear-gradient(135deg, #ff6b9d, #ff3d6f, #ffb3c6, #ff6b9d);
+    background-size: 300% 300%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: gradientShift 3s ease-in-out infinite;
+    text-shadow: none;
+    margin-bottom: 4px;
+  }
+  @keyframes gradientShift {
+    0%,100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+
+  .subtitle {
+    font-size: 1.2rem;
+    color: #ffb3c6;
+    letter-spacing: 0.3em;
+    margin-bottom: 32px;
+    animation: fadeInUp 1.2s ease-out;
+  }
+
+  /* ---- 打字机区域 ---- */
+  .typewriter-box {
+    background: rgba(255,255,255,0.06);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,107,157,0.3);
+    border-radius: 20px;
+    padding: 28px 36px;
+    max-width: 560px;
+    width: 90%;
+    margin-bottom: 28px;
+    animation: fadeInUp 1s ease-out 0.3s both;
+  }
+  .typewriter-text {
+    color: #ffe0e8;
+    font-size: 1.05rem;
+    line-height: 2;
+    min-height: 3em;
+  }
+  .cursor::after {
+    content: '|';
+    color: #ff6b9d;
+    animation: blink 1s step-end infinite;
+    font-weight: 300;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ---- 按钮们 ---- */
+  .btn-row {
+    display: flex; gap: 14px; flex-wrap: wrap;
+    justify-content: center;
+    animation: fadeInUp 1s ease-out 0.6s both;
+  }
+  .btn {
+    padding: 12px 28px;
+    border-radius: 50px;
+    border: 1px solid rgba(255,107,157,0.5);
+    background: rgba(255,107,157,0.12);
+    color: #ffb3c6;
+    font-size: 1rem;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: all 0.35s ease;
+    backdrop-filter: blur(6px);
+    position: relative;
+    overflow: hidden;
+  }
+  .btn:hover {
+    background: rgba(255,107,157,0.3);
+    border-color: #ff6b9d;
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(255,61,111,0.25);
+  }
+  .btn:active { transform: scale(0.96); }
+
+  /* ---- 弹出气泡 ---- */
+  .bubble {
+    position: fixed;
+    pointer-events: none;
+    z-index: 100;
+    font-size: 1.2rem;
+    color: #ff6b9d;
+    font-weight: bold;
+    animation: bubbleUp 2.5s ease-out forwards;
+    white-space: nowrap;
+  }
+  @keyframes bubbleUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    60% { opacity: 0.8; }
+    100% { opacity: 0; transform: translateY(-200px) scale(1.4); }
+  }
+
+  /* ---- 模态弹窗 ---- */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(6px);
+    z-index: 200;
+    display: flex; align-items: center; justify-content: center;
+    animation: fadeIn 0.35s ease-out;
+  }
+  .modal {
+    background: linear-gradient(145deg, #1a0a20, #0d0515);
+    border: 1px solid rgba(255,107,157,0.4);
+    border-radius: 24px;
+    padding: 36px 32px;
+    max-width: 420px; width: 85%;
+    text-align: center;
+    animation: modalPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 20px 60px rgba(255,61,111,0.2);
+  }
+  @keyframes modalPop {
+    0% { transform: scale(0.7); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  @keyframes fadeIn {
+    0% { opacity: 0; } 100% { opacity: 1; }
+  }
+  @keyframes fadeInUp {
+    0% { opacity: 0; transform: translateY(24px); }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  .modal h3 { color: #ff6b9d; font-size: 1.6rem; margin-bottom: 16px; }
+  .modal p { color: #ffe0e8; font-size: 1.05rem; line-height: 1.8; margin-bottom: 20px; }
+  .modal .close-btn {
+    padding: 10px 36px;
+    border-radius: 50px;
+    border: 1px solid rgba(255,107,157,0.5);
+    background: rgba(255,107,157,0.15);
+    color: #ffb3c6;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .modal .close-btn:hover {
+    background: rgba(255,107,157,0.35);
+    color: #fff;
+  }
+
+  /* ---- 爱心收集小游戏 ---- */
+  .game-hud {
+    position: fixed; top: 20px; right: 20px;
+    z-index: 150;
+    display: flex; align-items: center; gap: 8px;
+    color: #ffb3c6;
+    font-size: 1rem;
+    background: rgba(0,0,0,0.3);
+    border-radius: 50px;
+    padding: 6px 16px;
+    border: 1px solid rgba(255,107,157,0.25);
+  }
+  .game-hud span { color: #ff6b9d; font-weight: bold; font-size: 1.3rem; }
+  .mini-heart {
+    position: fixed;
+    font-size: 2rem;
+    z-index: 140;
+    cursor: pointer;
+    pointer-events: auto;
+    animation: heartFloat 3s ease-in-out infinite;
+    transition: transform 0.15s;
+    filter: drop-shadow(0 0 8px rgba(255,61,111,0.5));
+  }
+  .mini-heart:hover { transform: scale(1.3); }
+  @keyframes heartFloat {
+    0%,100% { transform: translateY(0) rotate(0deg); }
+    30% { transform: translateY(-12px) rotate(5deg); }
+    60% { transform: translateY(-4px) rotate(-3deg); }
+  }
+
+  @media (max-width: 480px) {
+    .btn { padding: 10px 20px; font-size: 0.9rem; }
+    .typewriter-box { padding: 20px 22px; }
+    .btn-row { gap: 10px; }
+    .modal { padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="bg"></canvas>
+
+<div class="main">
+  <div class="title">520</div>
+  <div class="subtitle">遇 见 你 · 好 幸 运</div>
+
+  <div class="typewriter-box">
+    <p class="typewriter-text cursor" id="typewriter"></p>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn" id="btnReason">💌 一个理由</button>
+    <button class="btn" id="btnSecret">🎁 小秘密</button>
+    <button class="btn" id="btnGame">🎮 抓爱心</button>
+    <button class="btn" id="btnBigHeart">💗 超级爱心</button>
+  </div>
+</div>
+
+<div class="game-hud" id="gameHud" style="display:none;">
+  💕 抓到: <span id="scoreDisplay">0</span> 个
+  <button class="btn" style="font-size:0.75rem;padding:4px 12px;margin-left:6px;" id="btnStopGame">结束</button>
+</div>
+
+<script>
+// ======= Canvas 背景粒子 =======
+const canvas = document.getElementById('bg');
+const ctx = canvas.getContext('2d');
+let W, H;
+let particles = [];
+let mouseX = -1000, mouseY = -1000;
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+class Particle {
+  constructor() {
+    this.reset();
+    this.y = Math.random() * H;
+  }
+  reset() {
+    this.x = Math.random() * W;
+    this.y = -20;
+    this.size = Math.random() * 2.5 + 1;
+    this.speedY = Math.random() * 0.6 + 0.2;
+    this.speedX = (Math.random() - 0.5) * 0.3;
+    this.opacity = Math.random() * 0.5 + 0.2;
+    this.type = Math.random() < 0.4 ? 'heart' : 'dot';
+    this.wobble = Math.random() * Math.PI * 2;
+    this.wobbleSpeed = (Math.random() - 0.5) * 0.02;
+  }
+  update() {
+    this.y += this.speedY;
+    this.x += this.speedX + Math.sin(this.wobble) * 0.3;
+    this.wobble += this.wobbleSpeed;
+    if (this.y > H + 20) this.reset();
+  }
+  draw() {
+    ctx.save();
+    ctx.globalAlpha = this.opacity;
+    if (this.type === 'heart') {
+      ctx.fillStyle = '#ff6b9d';
+      this.drawHeart(this.x, this.y, this.size * 3);
+    } else {
+      ctx.fillStyle = '#ffb3c6';
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+  drawHeart(cx, cy, s) {
+    ctx.beginPath();
+    const topCurveHeight = s * 0.3;
+    ctx.moveTo(cx, cy + topCurveHeight);
+    // left side
+    ctx.bezierCurveTo(cx, cy, cx - s * 0.55, cy, cx - s * 0.55, cy + topCurveHeight + s * 0.3);
+    // left bottom
+    ctx.bezierCurveTo(cx - s * 0.55, cy + s * 1.1, cx, cy + s * 0.7, cx, cy + s);
+    // right bottom
+    ctx.bezierCurveTo(cx, cy + s * 0.7, cx + s * 0.55, cy + s * 1.1, cx + s * 0.55, cy + topCurveHeight + s * 0.3);
+    // right side
+    ctx.bezierCurveTo(cx + s * 0.55, cy, cx, cy, cx, cy + topCurveHeight);
+    ctx.fill();
+  }
+}
+
+for (let i = 0; i < 80; i++) {
+  particles.push(new Particle());
+}
+
+// 鼠标吸引粒子
+document.addEventListener('mousemove', e => { mouseX = e.clientX; mouseY = e.clientY; });
+document.addEventListener('touchmove', e => {
+  const t = e.touches[0];
+  mouseX = t.clientX; mouseY = t.clientY;
+});
+
+function animateBg() {
+  requestAnimationFrame(animateBg);
+  ctx.clearRect(0, 0, W, H);
+
+  particles.forEach(p => {
+    // 微弱向鼠标靠拢
+    const dx = mouseX - p.x;
+    const dy = mouseY - p.y;
+    const dist = Math.sqrt(dx*dx+dy*dy);
+    if (dist < 120 && dist > 1) {
+      p.x += dx / dist * 0.4;
+      p.y += dy / dist * 0.4;
+    }
+    p.update();
+    p.draw();
+  });
+}
+animateBg();
+
+// ======= 打字机效果 =======
+const messages = [
+  '世界很大，但我的心很小，只够装下你一个人。',
+  '你的笑容，是我每天最想看到的风景。',
+  '和你在一起的每一秒，都是我最珍贵的回忆。',
+  '520，不是数字，是我对你的心意。',
+  '亲爱的，谢谢你出现在我的生命里。',
+  '我想陪你，从清晨到日暮，从春夏到秋冬。',
+  '你是我所有温柔和浪漫的归属。',
+  '不管未来多远，我都想牵着你的手一起走。',
+];
+let msgIdx = 0;
+
+const typewriterEl = document.getElementById('typewriter');
+
+function typeMessage(text, callback) {
+  typewriterEl.classList.add('cursor');
+  let i = 0;
+  typewriterEl.textContent = '';
+  const timer = setInterval(() => {
+    if (i < text.length) {
+      typewriterEl.textContent += text[i];
+      i++;
+    } else {
+      clearInterval(timer);
+      if (callback) setTimeout(callback, 1800);
+    }
+  }, 60);
+}
+
+function cycleMessages() {
+  typeMessage(messages[msgIdx], () => {
+    msgIdx = (msgIdx + 1) % messages.length;
+    cycleMessages();
+  });
+}
+cycleMessages();
+
+// ======= 点击页面生成爱心气泡 =======
+function spawnBubble(x, y, text) {
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = text || randomBubbleText();
+  bubble.style.left = x + 'px';
+  bubble.style.top = y + 'px';
+  bubble.style.fontSize = (Math.random() * 1 + 0.8) + 'rem';
+  document.body.appendChild(bubble);
+  bubble.addEventListener('animationend', () => bubble.remove());
+}
+
+function randomBubbleText() {
+  const texts = ['💕','💗','💖','💘','💝','💟','❤️','🥰','😍','💓','✨','💞','🌹'];
+  return texts[Math.floor(Math.random() * texts.length)];
+}
+
+document.addEventListener('click', e => {
+  if (e.target.closest('.btn') || e.target.closest('.modal-overlay') ||
+      e.target.closest('.mini-heart') || e.target.closest('#gameHud')) return;
+  spawnBubble(e.clientX, e.clientY);
+});
+
+// ======= 按钮: 一个理由 =======
+const reasons = [
+  '因为你笑起来眼睛弯弯的，特别好看 💫',
+  '因为你认真的时候，整个世界都安静了 🌙',
+  '因为你吃东西的样子，可爱到我心都化了 🍰',
+  '因为你在我身边，我就什么都不怕 🛡️',
+  '因为你总是知道我什么时候需要抱抱 🤗',
+  '因为你的声音，是我最爱的旋律 🎵',
+  '因为你看我的眼神，让我觉得自己是世界上最幸运的人 ✨',
+  '因为你生气嘟嘴的样子也很可爱 😤💕',
+  '因为你让我想成为更好的人 🌟',
+  '因为和你在一起，平平淡淡也是浪漫 🏡',
+  '因为你穿什么都好看，不穿更好看（开玩笑的 😝）',
+  '因为你就是你，独一无二，无可替代 💎',
+];
+
+let lastReasonIdx = -1;
+document.getElementById('btnReason').addEventListener('click', (e) => {
+  e.stopPropagation();
+  let idx;
+  do { idx = Math.floor(Math.random() * reasons.length); } while (idx === lastReasonIdx && reasons.length > 1);
+  lastReasonIdx = idx;
+  showModal('💌 喜欢你的理由', reasons[idx]);
+  // 同时爆爱心
+  for (let i = 0; i < 6; i++) {
+    setTimeout(() => spawnBubble(
+      e.clientX + (Math.random()-0.5)*160,
+      e.clientY + (Math.random()-0.5)*60
+    ), i * 60);
+  }
+});
+
+// ======= 按钮: 小秘密 =======
+const secrets = [
+  '每天早上醒来第一件事，就是看有没有你的消息 📱',
+  '我手机里偷偷存了好多你的照片 🤫',
+  '其实每次吵架后，我都后悔得要死 😔',
+  '你的生日我提前三个月就开始想礼物了 🎂',
+  '你做的饭其实……超级好吃！真的！😋',
+  '我经常会想象我们未来的家是什么样子 🏠',
+  '每次看到好玩的东西，第一个想到的就是你 💭',
+  '你睡觉打呼噜我都觉得可爱（不是，我瞎说的）😴',
+  '我偷偷学会了做你最爱吃的那道菜 👨‍🍳',
+  '你不在的时候，我一天能看十几次你的朋友圈 📖',
+  '每次你说"我爱你"，我心里都会放烟花 🎆',
+];
+
+let lastSecretIdx = -1;
+document.getElementById('btnSecret').addEventListener('click', (e) => {
+  e.stopPropagation();
+  let idx;
+  do { idx = Math.floor(Math.random() * secrets.length); } while (idx === lastSecretIdx && secrets.length > 1);
+  lastSecretIdx = idx;
+  showModal('🎁 一个小秘密', secrets[idx]);
+  for (let i = 0; i < 5; i++) {
+    setTimeout(() => spawnBubble(
+      e.clientX + (Math.random()-0.5)*140,
+      e.clientY + (Math.random()-0.5)*50
+    ), i * 50);
+  }
+});
+
+// ======= Modal =======
+function showModal(title, text) {
+  const existing = document.querySelector('.modal-overlay');
+  if (existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `
+    <div class="modal">
+      <h3>${title}</h3>
+      <p>${text}</p>
+      <button class="close-btn">💝 知道啦</button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay || e.target.classList.contains('close-btn')) {
+      overlay.remove();
+    }
+  });
+}
+
+// ======= 超级爱心 =======
+document.getElementById('btnBigHeart').addEventListener('click', (e) => {
+  e.stopPropagation();
+  // 大面积爱心爆炸
+  const cx = window.innerWidth / 2;
+  const cy = window.innerHeight / 2;
+  for (let i = 0; i < 30; i++) {
+    setTimeout(() => {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 80 + Math.random() * 200;
+      const x = cx + Math.cos(angle) * radius;
+      const y = cy + Math.sin(angle) * radius;
+      spawnBubble(x, y);
+    }, i * 30);
+  }
+  // 屏幕中央一个大爱心
+  const bigHeart = document.createElement('div');
+  bigHeart.style.cssText = `
+    position:fixed; z-index:300; pointer-events:none;
+    left:50%; top:50%; transform:translate(-50%,-50%) scale(0);
+    font-size:10rem;
+    animation: bigHeartPop 2s ease-out forwards;
+  `;
+  bigHeart.textContent = '💖';
+  document.body.appendChild(bigHeart);
+
+  const style = document.createElement('style');
+  style.textContent = `
+    @keyframes bigHeartPop {
+      0% { transform: translate(-50%,-50%) scale(0); opacity: 1; }
+      50% { transform: translate(-50%,-50%) scale(1.8); opacity: 0.9; }
+      100% { transform: translate(-50%,-50%) scale(2.5); opacity: 0; }
+    }
+  `;
+  document.body.appendChild(style);
+  bigHeart.addEventListener('animationend', () => {
+    bigHeart.remove();
+    style.remove();
+  });
+});
+
+// ======= 抓爱心小游戏 =======
+let gameActive = false;
+let gameHearts = [];
+let score = 0;
+let gameInterval;
+
+function spawnGameHeart() {
+  if (!gameActive) return;
+  const heart = document.createElement('div');
+  heart.className = 'mini-heart';
+  heart.textContent = ['💕','💗','💖','💘','💝','❤️'][Math.floor(Math.random()*6)];
+  heart.style.position = 'fixed';
+  heart.style.left = (Math.random() * (window.innerWidth - 60)) + 'px';
+  heart.style.top = '-50px';
+  heart.style.fontSize = (1.4 + Math.random() * 1.8) + 'rem';
+  heart.style.zIndex = '140';
+  heart.style.cursor = 'pointer';
+  heart.style.pointerEvents = 'auto';
+  heart.style.animation = 'none';
+  heart.style.transition = 'top 4s linear, opacity 0.5s';
+  document.body.appendChild(heart);
+
+  const data = {
+    el: heart,
+    y: -50,
+    speed: 0.6 + Math.random() * 1.2,
+    clicked: false,
+  };
+
+  const clickHandler = (ev) => {
+    ev.stopPropagation();
+    if (data.clicked) return;
+    data.clicked = true;
+    score++;
+    document.getElementById('scoreDisplay').textContent = score;
+    data.el.style.transform = 'scale(0)';
+    data.el.style.opacity = '0';
+    data.el.style.transition = 'transform 0.2s, opacity 0.2s';
+    setTimeout(() => {
+      data.el.remove();
+      data.el = null;
+    }, 200);
+  };
+  heart.addEventListener('click', clickHandler);
+  data._handler = clickHandler;
+
+  gameHearts.push(data);
+}
+
+function gameLoop() {
+  if (!gameActive) return;
+  for (let i = gameHearts.length - 1; i >= 0; i--) {
+    const h = gameHearts[i];
+    h.y += h.speed;
+    if (h.el) {
+      h.el.style.top = h.y + 'px';
+    }
+    if (h.y > window.innerHeight + 60) {
+      if (h.el) { h.el.removeEventListener('click', h._handler); h.el.remove(); }
+      gameHearts.splice(i, 1);
+    }
+  }
+  requestAnimationFrame(gameLoop);
+}
+
+function startGame() {
+  if (gameActive) return;
+  gameActive = true;
+  score = 0;
+  document.getElementById('scoreDisplay').textContent = '0';
+  document.getElementById('gameHud').style.display = 'flex';
+
+  gameInterval = setInterval(() => {
+    if (gameActive && gameHearts.length < 12) {
+      spawnGameHeart();
+    }
+  }, 600);
+
+  requestAnimationFrame(gameLoop);
+}
+
+function stopGame() {
+  gameActive = false;
+  clearInterval(gameInterval);
+  gameHearts.forEach(h => {
+    if (h.el) { h.el.removeEventListener('click', h._handler); h.el.remove(); }
+  });
+  gameHearts = [];
+  document.getElementById('gameHud').style.display = 'none';
+
+  if (score >= 10) {
+    showModal('🎉 太厉害了！',
+      `你抓到了 <b style="color:#ff6b9d;font-size:1.6rem;">${score}</b> 个爱心！<br><br>
+      对你的爱就像这些爱心一样，<br>永远抓不完呀 💕`);
+  } else if (score > 0) {
+    showModal('😊 不错哦', `抓到了 ${score} 个小爱心～<br>继续加油，我还有很多爱等着你 😉`);
+  } else {
+    showModal('🥺', '一个都没抓到诶…<br>不过没关系，我的爱又不会跑 💗');
+  }
+}
+
+document.getElementById('btnGame').addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (gameActive) {
+    stopGame();
+  } else {
+    startGame();
+    document.getElementById('btnGame').textContent = '🎮 进行中...';
+    setTimeout(() => {
+      if (!gameActive) document.getElementById('btnGame').textContent = '🎮 抓爱心';
+    }, 500);
+  }
+});
+
+document.getElementById('btnStopGame').addEventListener('click', (e) => {
+  e.stopPropagation();
+  stopGame();
+  document.getElementById('btnGame').textContent = '🎮 抓爱心';
+});
+
+// 监听游戏结束
+const gameObserver = new MutationObserver(() => {
+  if (document.getElementById('gameHud').style.display === 'none') {
+    document.getElementById('btnGame').textContent = '🎮 抓爱心';
+  }
+});
+
+// ======= 自动弹出第一个理由（5秒后） =======
+setTimeout(() => {
+  // 小提示气泡
+  spawnBubble(window.innerWidth/2 - 30, window.innerHeight/2, '👆');
+  spawnBubble(window.innerWidth/2 + 30, window.innerHeight/2 + 30, '戳我');
+}, 4000);
+</script>
+</body>
+</html>
